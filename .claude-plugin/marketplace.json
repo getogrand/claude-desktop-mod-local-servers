@@ -1,0 +1,6 @@
+{
+  "name": "claude-desktop-mod-local-servers",
+  "description": "A Claude Code mod that lists the live local web servers a session opened and jumps back to the last page seen on each",
+  "owner": { "name": "getogrand" },
+  "plugins": [{ "name": "local-servers", "source": "./" }]
+}
