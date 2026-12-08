@@ -1,6 +1,6 @@
 {
   "name": "local-servers",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "List the live local web servers this session opened, with thumbnails, and jump back to the last page you saw on each in the built-in browser",
   "author": {
     "name": "Wonyoung Ju",
