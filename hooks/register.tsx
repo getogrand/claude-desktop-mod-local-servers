@@ -48,6 +48,18 @@ export const listeningPorts = (lsof: string): number[] =>
     ),
   ].sort((a, b) => a - b)
 
+const serverListText = (live: LocalServer[]): string => {
+  if (live.length === 0) return 'None of the local servers this session has seen are running.'
+  const lines = live.map(server => {
+    const url = new URL(server.lastUrl)
+    const path = url.pathname + url.search + url.hash
+    // a bare root scraped from a log says nothing about a page; one the browser showed does
+    const isUnseen = path === '/' && !server.isVisited
+    return `- \`${url.hostname}:${server.port}\` ${isUnseen ? '(no path seen yet)' : `\`${path}\``}`
+  })
+  return ['Local servers (host:port, last path):', ...lines].join('\n')
+}
+
 let isPolling = false
 let lastError = ''
 let timer: { cancel: () => void } | undefined
@@ -152,6 +164,12 @@ async function pollBrowser($: EngineInterface) {
   }
 }
 
+// the pane and /local-servers-list must list the same servers
+async function liveServers($: EngineInterface): Promise<LocalServer[]> {
+  const alive = new Set(await read($, alivePorts))
+  return (await read($, servers)).filter(one => alive.has(one.port))
+}
+
 async function pollPorts($: EngineInterface) {
   const { stdout } = await $.process.run(['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn'])
   const ports = listeningPorts(stdout)
@@ -164,6 +182,10 @@ export const register: Register = on => {
     await $.command.register({
       name: 'local-servers',
       description: 'Show the local web servers this session opened',
+    })
+    await $.command.register({
+      name: 'local-servers-list',
+      description: 'List the local web servers this session opened, with the last path seen',
     })
     void $.ui.open({ id: PANE, title: 'Local servers' })
     timer?.cancel()
@@ -179,6 +201,18 @@ export const register: Register = on => {
     await $.ui.open({ id: PANE, title: 'Local servers', focus: true })
 
     return { text: 'Opened the local servers pane.' }
+  })
+
+  on('command.run', { command: 'local-servers-list' }, async $ => {
+    // the 3s timer may not have fired yet in a fresh session
+    try {
+      await pollPorts($)
+    } catch (error) {
+      // a chat reply stays on screen, so never answer from a stale port list
+      return { text: `Could not check which ports are listening: ${error instanceof Error ? error.message : String(error)}` }
+    }
+
+    return { text: serverListText(await liveServers($)) }
   })
 
   on('tool.call', async ($, e, next) => {
@@ -205,8 +239,7 @@ export const register: Register = on => {
     const elements = $.ui.resolve(e)
     const { Box, Text, Button, Markdown } = elements
     const drawsPictures = 'Svg' in elements // the terminal draws no images
-    const alive = new Set(await read($, alivePorts))
-    const live = (await read($, servers)).filter(one => alive.has(one.port))
+    const live = await liveServers($)
     const pictures = await read($, thumbs)
 
     const open = async (server: LocalServer) => {

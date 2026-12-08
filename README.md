@@ -30,6 +30,7 @@ In the Desktop app, where `/plugin` does not run: click **+** next to the prompt
 - A server shows up once the session touches it: a `localhost`, `127.0.0.1`, `[::1]`, `0.0.0.0` or `*.localhost` URL in a Bash command's output, or a page opened in the built-in browser.
 - Only servers that are still listening are listed. Stop a server and its card disappears within a few seconds.
 - Click a card to open its last page. The pane closes so the browser can come to the front; `/local-servers` opens it again.
+- Run `/local-servers-list` to get the same servers as text in the chat: host, port and the last path seen. It works where no pane can show, such as in other apps that run Claude Code.
 
 ## How it works
 
